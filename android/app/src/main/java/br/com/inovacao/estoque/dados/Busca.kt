@@ -162,6 +162,109 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
         return achados.take(limite) to achados.size
     }
 
+    // ---------------------------------------------------------------- busca aproximada
+    // Usada quando a busca exata não acha nada: tolera erro de digitação e de reconhecimento de voz
+    // ("harri poter" -> Harry Potter, "revolucao dos bixos" -> A Revolução dos Bichos).
+
+    private class Indice(val palavras: Array<String>, val chaves: Array<String>, val livrosPorPalavra: Array<IntArray>)
+
+    private fun construirIndice(campo: (Livro) -> String): Indice {
+        val mapa = HashMap<String, MutableList<Int>>()
+        livros.forEachIndexed { i, l ->
+            campo(l).split(' ').filter { it.isNotBlank() }.toSet().forEach { w ->
+                mapa.getOrPut(w) { ArrayList() }.add(i)
+            }
+        }
+        val palavras = mapa.keys.toTypedArray()
+        return Indice(palavras, Array(palavras.size) { chave(palavras[it]) },
+            Array(palavras.size) { mapa.getValue(palavras[it]).toIntArray() })
+    }
+
+    private val indiceTitulo by lazy { construirIndice { it.tituloN } }
+    private val indiceEditora by lazy { construirIndice { it.editoraN } }
+
+    private val TROCAS = listOf("ph" to "f", "ch" to "x", "sh" to "x", "lh" to "li", "nh" to "ni", "qu" to "c",
+        "k" to "c", "y" to "i", "w" to "v", "z" to "s")
+
+    /** Forma "fonética" simplificada: bichos ~ bixos, harry ~ hari, hobbit ~ hobit. */
+    private fun chave(palavra: String): String {
+        var w = palavra
+        for ((a, b) in TROCAS) w = w.replace(a, b)
+        w = w.replace("h", "")
+        val sb = StringBuilder()
+        for (c in w) if (sb.isEmpty() || sb[sb.length - 1] != c) sb.append(c)
+        return sb.toString()
+    }
+
+    private fun limiteErros(k: String) = when {
+        k.length < 4 -> 0
+        k.length <= 6 -> 1
+        else -> 2
+    }
+
+    /** Distância de edição com corte: devolve limite+1 assim que passar do limite. */
+    private fun distancia(a: String, b: String, limite: Int): Int {
+        if (kotlin.math.abs(a.length - b.length) > limite) return limite + 1
+        var anterior = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val atual = IntArray(b.length + 1)
+            atual[0] = i
+            var menor = i
+            for (j in 1..b.length) {
+                val custo = if (a[i - 1] == b[j - 1]) 0 else 1
+                atual[j] = minOf(anterior[j] + 1, atual[j - 1] + 1, anterior[j - 1] + custo)
+                if (atual[j] < menor) menor = atual[j]
+            }
+            if (menor > limite) return limite + 1
+            anterior = atual
+        }
+        return anterior[b.length]
+    }
+
+    private fun casar(t: String, indice: Indice, peso: Double, acumulado: HashMap<Int, Double>) {
+        val k = chave(t)
+        val limite = limiteErros(k)
+        val melhores = HashMap<Int, Double>()
+        for (n in indice.palavras.indices) {
+            val w = indice.palavras[n]
+            val kw = indice.chaves[n]
+            val p = when {
+                w.startsWith(t) -> 1.0
+                k.length >= 3 && kw.startsWith(k) -> 0.95
+                limite > 0 && distancia(k, kw, limite) <= limite -> 0.8
+                else -> continue
+            }
+            for (i in indice.livrosPorPalavra[n]) {
+                if ((melhores[i] ?: 0.0) < p) melhores[i] = p
+            }
+        }
+        for ((i, p) in melhores) {
+            val v = p * peso
+            if ((acumulado[i] ?: 0.0) < v) acumulado[i] = v
+        }
+    }
+
+    private fun aproximada(termo: String, campo: Campo, limite: Int): Pair<List<Livro>, Int> {
+        val todos = Texto.norm(termo).split(" ").filter { it.isNotBlank() }
+        val toks = todos.filter { it !in VAZIAS && it.length >= 2 }.ifEmpty { todos }
+        if (toks.isEmpty()) return emptyList<Livro>() to 0
+        val total = HashMap<Int, Double>()
+        for (t in toks) {
+            val acumulado = HashMap<Int, Double>()
+            if (campo != Campo.EDITORA) casar(t, indiceTitulo, 1.0, acumulado)
+            casar(t, indiceEditora, if (campo == Campo.EDITORA) 1.0 else 0.5, acumulado)
+            for ((i, p) in acumulado) total[i] = (total[i] ?: 0.0) + p
+        }
+        val minimo = maxOf(0.75, 0.6 * toks.size)
+        val candidatos = total.filter { it.value >= minimo }.toList()
+            .sortedWith(
+                compareByDescending<Pair<Int, Double>> { Math.round(it.second * 100) }
+                    .thenBy { livros[it.first].tituloN.trim().split(" ").size }
+                    .thenByDescending { livros[it.first].quantidade > 0 }
+            )
+        return candidatos.take(limite).map { livros[it.first] } to candidatos.size
+    }
+
     fun responder(pergunta: String, limite: Int = 20): Resposta {
         val (pedido, nota) = interpretar(pergunta)
         if (pedido == null) return Resposta(AJUDA, "Pergunte por ISBN, título ou editora.", emptyList(), 0)
@@ -182,6 +285,17 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
         } + if (pedido.soDisponiveis) " (só disponíveis)" else ""
 
         if (total == 0) {
+            if (pedido.campo == Campo.TITULO || pedido.campo == Campo.GERAL || pedido.campo == Campo.EDITORA) {
+                val (parecidos, qtd) = aproximada(pedido.termo, pedido.campo, minOf(limite, 10))
+                if (parecidos.isNotEmpty()) {
+                    val cab = nota + "Não achei exatamente $alvo. " +
+                        if (qtd == 1) "O mais parecido é:" else "Os mais parecidos são:"
+                    val l = parecidos[0]
+                    val fala = "Não achei exatamente. O mais parecido é ${l.titulo}: ${l.quantidade} exemplares, " +
+                        "editora ${l.editora.ifBlank { "não informada" }}."
+                    return Resposta(cab, fala, parecidos, parecidos.size)
+                }
+            }
             val t = nota + "Não encontrei $alvo no estoque atual."
             return Resposta(t, t, emptyList(), 0)
         }
