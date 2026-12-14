@@ -7,6 +7,7 @@ name: Gerar APK
 on:
   workflow_dispatch:
   push:
+    branches: [main]   # não roda quando o publicador mexe na release "dados"
     paths: ["android/**", ".github/workflows/gerar-apk.yml"]
 permissions:
   contents: write
