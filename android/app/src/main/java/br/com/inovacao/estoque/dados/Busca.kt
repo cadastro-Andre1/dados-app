@@ -157,10 +157,23 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
                 }
             }
         }
-        val achados = livros.filter { l -> filtro(l) && (!pedido.soDisponiveis || l.quantidade > 0) }
-            .sortedWith(compareByDescending<Livro> { l -> l.quantidade > 0 }.thenBy { l -> l.tituloN })
+        var achados = livros.filter { l -> filtro(l) && (!pedido.soDisponiveis || l.quantidade > 0) }
+        if (pedido.campo == Campo.GERAL) {
+            // Busca livre: se o termo bate com TÍTULOS, mostra só esses (ex.: "caminho suave" traz as cartilhas,
+            // não todos os livros da editora Caminho Suave). Se não bater com nenhum título, vale a editora.
+            val todos = termoN.split(" ").filter { t -> t.isNotBlank() }
+            val toks = todos.filter { t -> t !in VAZIAS }.ifEmpty { todos }
+            val noTitulo = achados.filter { l -> toks.all { t -> l.tituloN.contains(" $t") } }
+            if (noTitulo.isNotEmpty() && noTitulo.size < achados.size) {
+                ultimaBuscaFiltrouTitulo = achados.size - noTitulo.size  // quantos só batiam na editora
+                achados = noTitulo
+            }
+        }
+        achados = achados.sortedWith(compareByDescending<Livro> { l -> l.quantidade > 0 }.thenBy { l -> l.tituloN })
         return achados.take(limite) to achados.size
     }
+
+    private var ultimaBuscaFiltrouTitulo = 0
 
     // ---------------------------------------------------------------- busca aproximada
     // Usada quando a busca exata não acha nada: tolera erro de digitação e de reconhecimento de voz
@@ -275,7 +288,10 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
                 return Resposta(msg, msg, emptyList(), 0)
             }
         }
+        ultimaBuscaFiltrouTitulo = 0
         val (lista, total) = buscar(pedido, limite)
+        val dicaEditora = if (ultimaBuscaFiltrouTitulo > 0)
+            "\n(Para ver todos os livros de uma editora, peça: editora ${pedido.termo}.)" else ""
         val alvo = when (pedido.campo) {
             Campo.ISBN -> "o ISBN ${pedido.termo}"
             Campo.TITULO -> "o título \"${pedido.termo}\""
@@ -317,6 +333,6 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
                 "${it.titulo}: ${it.quantidade} exemplares, editora ${it.editora.ifBlank { "não informada" }}"
             } + "." + if (total > 3) " E mais ${total - 3} na tela." else ""
         }
-        return Resposta(cab, fala, lista, total)
+        return Resposta(cab + dicaEditora, fala, lista, total)
     }
 }
