@@ -1,0 +1,52 @@
+# Gera o APK do app no GitHub e publica em:
+#   https://github.com/<dono>/<repo>/releases/download/app/estoque.apk
+# Roda sozinho quando a pasta android/ muda, ou manualmente em Actions > Gerar APK > Run workflow.
+# Assinatura: cadastre os secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS e KEY_PASSWORD
+# (gerados pelo comando "python -m app.cli gerar-chave-apk" do publicador).
+name: Gerar APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ["android/**", ".github/workflows/gerar-apk.yml"]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      TEM_CHAVE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Preparar chave de assinatura
+        if: env.TEM_CHAVE == 'true'
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/estoque.p12"
+          echo "ESTOQUE_KEYSTORE=$RUNNER_TEMP/estoque.p12" >> "$GITHUB_ENV"
+      - name: Compilar
+        working-directory: android
+        env:
+          ESTOQUE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ESTOQUE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ESTOQUE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "$TEM_CHAVE" = "true" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/estoque.apk"
+          else
+            echo "::warning::Sem chave de assinatura: gerando APK de teste (debug)."
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/estoque.apk"
+          fi
+      - name: Publicar APK na release "app"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Aplicativo Estoque" \
+            --notes "Baixe estoque.apk no celular para instalar ou atualizar o app." --latest=false
+          gh release upload app "$RUNNER_TEMP/estoque.apk" --clobber
