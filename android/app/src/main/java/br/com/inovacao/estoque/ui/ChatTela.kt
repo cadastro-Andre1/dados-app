@@ -50,7 +50,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -85,10 +92,10 @@ fun ChatTela(vm: ChatViewModel, pedirMicrofone: () -> Unit) {
 
         vm.aviso?.let { a ->
             Row(
-                Modifier.fillMaxWidth().background(Cores.CartaoClaro).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().background(Cores.AmareloFundo).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(a, color = Cores.Alerta, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(a, color = Cores.Azul900, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { vm.aviso = null }) { Text("OK") }
             }
         }
@@ -105,6 +112,11 @@ fun ChatTela(vm: ChatViewModel, pedirMicrofone: () -> Unit) {
                 modifier = Modifier.weight(1f),
                 maxLines = 3,
                 shape = RoundedCornerShape(22.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Cores.Azul600, unfocusedBorderColor = Cores.Cinza300,
+                    focusedContainerColor = Cores.Branco, unfocusedContainerColor = Cores.Azul050,
+                    cursorColor = Cores.Azul600,
+                ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { if (pode) { vm.enviar(texto); texto = "" } }),
             )
@@ -113,11 +125,11 @@ fun ChatTela(vm: ChatViewModel, pedirMicrofone: () -> Unit) {
             Spacer(Modifier.size(6.dp))
             Box(
                 Modifier.size(48.dp)
-                    .background(if (pode && texto.isNotBlank()) Cores.Primaria else Cores.CartaoClaro, CircleShape),
+                    .background(if (pode && texto.isNotBlank()) Cores.Azul600 else Cores.Cinza300, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 IconButton(onClick = { vm.enviar(texto); texto = "" }, enabled = pode && texto.isNotBlank()) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar", tint = Cores.Texto)
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar", tint = Cores.Branco)
                 }
             }
         }
@@ -127,28 +139,33 @@ fun ChatTela(vm: ChatViewModel, pedirMicrofone: () -> Unit) {
 @Composable
 private fun Cabecalho(vm: ChatViewModel) {
     Row(
-        Modifier.fillMaxWidth().background(Cores.Cartao).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().background(Cores.GradienteTopo)
+            .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Estoque", color = Cores.Texto, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-            if (vm.nome.isNotBlank()) Text(vm.nome, color = Cores.Fraco, fontSize = 12.sp, maxLines = 1)
+            LogoInovacao(largura = 150.dp, branco = true)
+            Text(
+                if (vm.nome.isNotBlank()) "CONSULTA DE ESTOQUE · ${vm.nome.uppercase()}" else "CONSULTA DE ESTOQUE",
+                color = Cores.Dourado, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+                maxLines = 1, modifier = Modifier.padding(top = 3.dp),
+            )
         }
         IconButton(onClick = { vm.atualizarAgora() }, enabled = !vm.carregando) {
-            Icon(Icons.Filled.Refresh, contentDescription = "Atualizar estoque", tint = Cores.Texto)
+            Icon(Icons.Filled.Refresh, contentDescription = "Atualizar estoque", tint = Cores.Branco)
         }
         IconButton(onClick = { vm.alternarAudio() }) {
             Icon(
                 if (vm.audioLigado) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
                 contentDescription = if (vm.audioLigado) "Desligar leitura" else "Ligar leitura",
-                tint = if (vm.audioLigado) Cores.Primaria else Cores.Fraco,
+                tint = if (vm.audioLigado) Cores.Branco else Cores.Branco.copy(alpha = 0.5f),
             )
         }
         IconButton(onClick = { vm.abrirHistorico() }) {
-            Icon(Icons.Filled.History, contentDescription = "Histórico", tint = Cores.Texto)
+            Icon(Icons.Filled.History, contentDescription = "Histórico", tint = Cores.Branco)
         }
         IconButton(onClick = { vm.trocarCodigo() }) {
-            Icon(Icons.Filled.Key, contentDescription = "Trocar código de acesso", tint = Cores.Fraco)
+            Icon(Icons.Filled.Key, contentDescription = "Trocar código de acesso", tint = Cores.Branco.copy(alpha = 0.7f))
         }
     }
 }
@@ -156,13 +173,19 @@ private fun Cabecalho(vm: ChatViewModel) {
 @Composable
 private fun BarraEstoque(vm: ChatViewModel) {
     val (cor, txt) = when (vm.situacao) {
-        Situacao.HOJE -> Cores.Ok to "Estoque de ${vm.dataEstoque}"
-        Situacao.ANTIGO -> Cores.Alerta to "Atenção: estoque de ${vm.dataEstoque} (não é de hoje)"
-        Situacao.CARREGANDO -> Cores.Fraco to "Baixando o estoque..."
-        Situacao.NENHUM -> Cores.Erro to "Sem estoque carregado — conecte à internet e toque em atualizar"
+        Situacao.HOJE -> Cores.Verde to "Estoque de ${vm.dataEstoque}"
+        Situacao.ANTIGO -> Cores.Amarelo to "Atenção: estoque de ${vm.dataEstoque} (não é de hoje)"
+        Situacao.CARREGANDO -> Cores.Cinza500 to "Baixando o estoque..."
+        Situacao.NENHUM -> Cores.Vermelho to "Sem estoque carregado — conecte à internet e toque em atualizar"
+    }
+    val fundo = when (vm.situacao) {
+        Situacao.HOJE -> Cores.VerdeFundo
+        Situacao.ANTIGO -> Cores.AmareloFundo
+        Situacao.CARREGANDO -> Cores.Cinza100
+        Situacao.NENHUM -> Cores.VermelhoFundo
     }
     Row(
-        Modifier.fillMaxWidth().background(cor.copy(alpha = 0.12f)).padding(horizontal = 16.dp, vertical = 5.dp),
+        Modifier.fillMaxWidth().background(fundo).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (vm.carregando) {
@@ -171,7 +194,7 @@ private fun BarraEstoque(vm: ChatViewModel) {
             Box(Modifier.size(8.dp).background(cor, CircleShape))
         }
         Spacer(Modifier.size(8.dp))
-        Text(txt, color = cor, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text(txt, color = cor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -184,63 +207,96 @@ private fun BotaoMicrofone(ouvindo: Boolean, enabled: Boolean, onClick: () -> Un
     )
     Box(
         Modifier.size(48.dp).scale(if (ouvindo) escala else 1f)
-            .background(if (ouvindo) Cores.Erro else Cores.CartaoClaro, CircleShape),
+            .background(if (ouvindo) Cores.Vermelho else Cores.Azul100, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(onClick = onClick, enabled = enabled) {
             Icon(if (ouvindo) Icons.Filled.Stop else Icons.Filled.Mic,
-                contentDescription = if (ouvindo) "Parar" else "Falar", tint = Cores.Texto)
+                contentDescription = if (ouvindo) "Parar" else "Falar", tint = if (ouvindo) Cores.Branco else Cores.Azul600)
         }
     }
 }
 
 @Composable
 private fun Bolha(m: Mensagem) {
+    val forma = RoundedCornerShape(16.dp, 16.dp, if (m.doUsuario) 4.dp else 16.dp, if (m.doUsuario) 16.dp else 4.dp)
     Box(Modifier.fillMaxWidth(), contentAlignment = if (m.doUsuario) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
             Modifier.widthIn(max = 340.dp)
+                .shadow(if (m.doUsuario) 0.dp else 1.dp, forma)
                 .background(
                     when {
-                        m.doUsuario -> Cores.Primaria
-                        m.erro -> Cores.Erro.copy(alpha = 0.15f)
-                        else -> Cores.Cartao
+                        m.doUsuario -> Cores.Azul600
+                        m.erro -> Cores.VermelhoFundo
+                        else -> Cores.Branco
                     },
-                    RoundedCornerShape(16.dp, 16.dp, if (m.doUsuario) 4.dp else 16.dp, if (m.doUsuario) 16.dp else 4.dp),
+                    forma,
                 )
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(m.texto, color = if (m.erro) Cores.Erro else Cores.Texto, fontSize = 15.sp)
+            Text(
+                m.texto,
+                color = when {
+                    m.doUsuario -> Cores.Branco
+                    m.erro -> Cores.Vermelho
+                    else -> Cores.Cinza900
+                },
+                fontSize = 15.sp,
+            )
             m.livros.forEach { CartaoLivro(it) }
             if (m.rodape.isNotBlank()) {
-                Text(m.rodape, color = if (m.rodape.startsWith("ATENÇÃO")) Cores.Alerta else Cores.Fraco, fontSize = 11.sp)
+                Text(m.rodape, color = if (m.rodape.startsWith("ATENÇÃO")) Cores.Amarelo else Cores.Cinza500,
+                    fontSize = 11.sp)
             }
         }
     }
 }
 
+/** Cartão no padrão KPI da Inovação: fundo branco, faixa esquerda azul, quantidade em destaque. */
 @Composable
 private fun CartaoLivro(l: Livro) {
-    Column(
-        Modifier.fillMaxWidth()
-            .background(Cores.CartaoClaro, RoundedCornerShape(10.dp))
-            .border(1.dp, Cores.Borda, RoundedCornerShape(10.dp))
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    val disp = l.quantidade > 0
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Cores.Azul050)
+            .border(1.dp, Cores.Cinza100, RoundedCornerShape(10.dp)),
     ) {
-        Text(l.titulo, color = Cores.Texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        val disp = l.quantidade > 0
-        Etiqueta(if (disp) "${l.quantidade} em estoque" else "Sem estoque", if (disp) Cores.Ok else Cores.Erro)
-        Text("Editora: ${l.editora.ifBlank { "não informada" }}", color = Cores.Fraco, fontSize = 12.sp)
-        if (l.isbn.isNotBlank()) Text("ISBN ${l.isbn}", color = Cores.Fraco, fontSize = 11.sp)
+        Box(Modifier.width(4.dp).fillMaxHeight().background(Cores.Azul600))
+        Column(Modifier.weight(1f).padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(l.titulo, color = Cores.Azul900, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("EDITORA", color = Cores.Cinza500, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+            Text(l.editora.ifBlank { "não informada" }, color = Cores.Cinza700, fontSize = 13.sp)
+            if (l.isbn.isNotBlank()) {
+                Text("ISBN ${l.isbn}", color = Cores.Cinza500, fontSize = 11.sp, style = TextoNumeros)
+            }
+        }
+        Column(
+            Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("EM ESTOQUE", color = Cores.Cinza500, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+            Text(
+                if (disp) "%,d".format(l.quantidade).replace(',', '.') else "0",
+                color = if (disp) Cores.Azul900 else Cores.Vermelho,
+                fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, style = TextoNumeros,
+            )
+            Etiqueta(if (disp) "Disponível" else "Sem estoque", if (disp) Cores.Verde else Cores.Vermelho,
+                if (disp) Cores.VerdeFundo else Cores.VermelhoFundo)
+        }
     }
 }
 
 @Composable
-private fun Etiqueta(texto: String, cor: Color) {
-    Text(
-        texto, color = cor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.background(cor.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
-            .padding(horizontal = 10.dp, vertical = 3.dp),
-    )
+private fun Etiqueta(texto: String, cor: Color, fundo: Color) {
+    Row(
+        Modifier.background(fundo, RoundedCornerShape(20.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(7.dp).background(cor, CircleShape))
+        Spacer(Modifier.size(5.dp))
+        Text(texto, color = cor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    }
 }

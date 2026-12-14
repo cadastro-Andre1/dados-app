@@ -1,6 +1,7 @@
 package br.com.inovacao.estoque.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,13 +38,15 @@ import br.com.inovacao.estoque.dados.ItemHistorico
 @Composable
 fun HistoricoTela(vm: ChatViewModel) {
     Column(Modifier.fillMaxSize().background(Cores.Fundo).systemBarsPadding()) {
-        Row(Modifier.fillMaxWidth().background(Cores.Cartao).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(Cores.GradienteTopo).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.tela = Tela.CHAT }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Cores.Texto)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Cores.Branco)
             }
-            Text("Meu histórico", color = Cores.Texto, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+            Text("Meu histórico", color = Cores.Branco, fontWeight = FontWeight.Bold, fontSize = 18.sp,
                 modifier = Modifier.weight(1f))
-            if (vm.historico.isNotEmpty()) TextButton(onClick = { vm.limparHistorico() }) { Text("Limpar") }
+            if (vm.historico.isNotEmpty()) TextButton(onClick = { vm.limparHistorico() }) {
+                Text("Limpar", color = Cores.Dourado, fontWeight = FontWeight.Bold)
+            }
         }
         Text("Últimas 100 consultas feitas neste celular. Fica só aqui, criptografado.",
             color = Cores.Fraco, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
@@ -58,12 +61,13 @@ fun HistoricoTela(vm: ChatViewModel) {
 private fun ItemLinha(h: ItemHistorico) {
     var aberto by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().background(Cores.Cartao, RoundedCornerShape(10.dp)).clickable { aberto = !aberto }
+        Modifier.fillMaxWidth().background(Cores.Branco, RoundedCornerShape(10.dp))
+            .border(1.dp, Cores.Cinza100, RoundedCornerShape(10.dp)).clickable { aberto = !aberto }
             .padding(12.dp),
     ) {
         Text(h.dataHora, color = Cores.Fraco, fontSize = 11.sp)
-        Text(h.pergunta, color = Cores.Texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-        Text(h.resposta, color = Cores.Fraco, fontSize = 13.sp, maxLines = if (aberto) Int.MAX_VALUE else 2,
+        Text(h.pergunta, color = Cores.Azul900, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(h.resposta, color = Cores.Cinza700, fontSize = 13.sp, maxLines = if (aberto) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis)
     }
 }

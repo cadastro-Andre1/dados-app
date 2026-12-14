@@ -18,9 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -42,35 +44,42 @@ import br.com.inovacao.estoque.ChatViewModel
 @Composable
 fun CodigoTela(vm: ChatViewModel) {
     var codigo by rememberSaveable { mutableStateOf("") }
+    val cores = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = Cores.Azul600, unfocusedBorderColor = Cores.Cinza300,
+        focusedLabelColor = Cores.Azul600, cursorColor = Cores.Azul600,
+    )
 
-    Box(
-        Modifier.fillMaxSize().background(Cores.Fundo).systemBarsPadding().imePadding(),
-        contentAlignment = Alignment.Center,
+    Column(
+        Modifier.fillMaxSize().background(Cores.Azul050).systemBarsPadding().imePadding()
+            .verticalScroll(rememberScrollState()),
     ) {
+        // abertura: gradiente azul, logo branco e rótulo dourado
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(28.dp),
+            Modifier.fillMaxWidth().background(Cores.GradienteAbertura).padding(horizontal = 28.dp, vertical = 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            LogoInovacao(largura = 230.dp, branco = true)
+            Spacer(Modifier.height(14.dp))
+            Text("CONSULTA DE ESTOQUE", color = Cores.Dourado, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp)
+        }
+
+        Column(
+            Modifier.padding(20.dp).fillMaxWidth()
+                .shadow(3.dp, RoundedCornerShape(10.dp))
+                .background(Cores.Branco, RoundedCornerShape(10.dp))
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(46.dp).background(Cores.Primaria, RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Inventory2, contentDescription = null, tint = Cores.Texto) }
-                Spacer(Modifier.size(12.dp))
-                Column {
-                    Text("Estoque", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Cores.Texto)
-                    Text("Assistente de consulta", color = Cores.Fraco, fontSize = 14.sp)
-                }
-            }
-            Spacer(Modifier.height(4.dp))
+            Text("Primeiro acesso", color = Cores.Azul900, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Digite o código de acesso que o administrador passou. Você só faz isso uma vez.",
-                color = Cores.Fraco, fontSize = 14.sp)
+                color = Cores.Cinza700, fontSize = 14.sp)
             if (vm.precisaRepositorio) {
                 OutlinedTextField(
                     value = vm.repositorio,
                     onValueChange = { vm.repositorio = it.trim() },
                     label = { Text("Repositório (dono/nome)") },
-                    singleLine = true,
+                    singleLine = true, colors = cores,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -80,7 +89,7 @@ fun CodigoTela(vm: ChatViewModel) {
                 onValueChange = { if (it.length <= 40) codigo = it.uppercase() },
                 label = { Text("Código de acesso") },
                 placeholder = { Text("XXXX-XXXX-XXXX-XXXX-XXXX") },
-                singleLine = true,
+                singleLine = true, colors = cores,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Characters,
                     keyboardType = KeyboardType.Password,
@@ -92,20 +101,24 @@ fun CodigoTela(vm: ChatViewModel) {
                 value = vm.nome,
                 onValueChange = { if (it.length <= 40) vm.nome = it },
                 label = { Text("Seu nome (opcional)") },
-                singleLine = true,
+                singleLine = true, colors = cores,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
-            vm.erroCodigo?.let { Text(it, color = Cores.Erro, fontSize = 14.sp) }
+            vm.erroCodigo?.let {
+                Text(it, color = Cores.Vermelho, fontSize = 14.sp,
+                    modifier = Modifier.background(Cores.VermelhoFundo, RoundedCornerShape(8.dp)).padding(10.dp))
+            }
             Button(
                 onClick = { vm.salvarCodigo(codigo) },
                 shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Cores.Azul600, contentColor = Cores.Branco),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text("Entrar", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Lock, contentDescription = null, tint = Cores.Fraco, modifier = Modifier.size(14.dp))
+                Icon(Icons.Filled.Lock, contentDescription = null, tint = Cores.Cinza500, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.size(6.dp))
-                Text("O estoque chega criptografado e só abre com este código.", color = Cores.Fraco, fontSize = 12.sp)
+                Text("O estoque chega criptografado e só abre com este código.", color = Cores.Cinza500, fontSize = 12.sp)
             }
         }
     }
