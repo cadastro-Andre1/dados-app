@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone: pilha de livros com balão de conversa (zona segura 66dp no centro de 108dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF2F81F7" android:pathData="M30,64h40a3,3 0,0 1,3 3v6a3,3 0,0 1,-3 3h-40a3,3 0,0 1,-3 -3v-6a3,3 0,0 1,3 -3z" />
+    <path android:fillColor="#FF58A6FF" android:pathData="M34,52h36a3,3 0,0 1,3 3v6a3,3 0,0 1,-3 3h-36a3,3 0,0 1,-3 -3v-6a3,3 0,0 1,3 -3z" />
+    <path android:fillColor="#FFE6EDF3" android:pathData="M48,30h26a6,6 0,0 1,6 6v8a6,6 0,0 1,-6 6h-14l-7,6v-6h-5a6,6 0,0 1,-6 -6v-8a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#FF2F81F7" android:pathData="M54,38h4v4h-4zM60,38h4v4h-4zM66,38h4v4h-4z" />
+</vector>
