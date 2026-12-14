@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fundo">#FF0D1117</color>
-    <color name="icone_fundo">#FF0D1117</color>
+    <!-- Identidade visual Inovação Distribuidora de Livros -->
+    <color name="azul_900">#FF131E3D</color>
+    <color name="azul_800">#FF1B2C56</color>
+    <color name="azul_600">#FF2C4A94</color>
+    <color name="azul_050">#FFF4F7FD</color>
+    <color name="fundo">#FFF4F7FD</color>
+    <color name="icone_fundo">#FFFFFFFF</color>
 </resources>
