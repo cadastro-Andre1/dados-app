@@ -47,6 +47,14 @@ class Sessao(contexto: Context) {
         get() = texto("sha_local")
         set(v) = gravar("sha_local", v)
 
+    var vozNome: String
+        get() = texto("voz_nome")
+        set(v) = gravar("voz_nome", v)
+
+    var velocidadeVoz: Float
+        get() = prefs.getFloat("voz_velocidade", 1.0f)
+        set(v) = prefs.edit().putFloat("voz_velocidade", v).apply()
+
     var audioLigado: Boolean
         get() = prefs.getBoolean("audio", true)
         set(v) = prefs.edit().putBoolean("audio", v).apply()

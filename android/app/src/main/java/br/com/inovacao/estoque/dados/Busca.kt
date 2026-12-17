@@ -293,6 +293,34 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
         return candidatos.take(limite).map { livros[it.first] } to candidatos.size
     }
 
+    // ---------------------------------------------------------------- texto para a leitura em voz alta
+    private val reCodigoEditora = Regex("^\\d+\\s*-\\s*")
+    private val reSimbolos = Regex("[:;/()\\[\\]–—_|]|\\s-\\s")
+    private val reVirgulas = Regex("\\s*,(\\s*,)+\\s*")
+    private val reEspacos = Regex("\\s+")
+
+    /** Deixa o texto mais natural para a voz: sem símbolos, sem código de editora, sem MAIÚSCULAS soletradas. */
+    private fun paraFala(texto: String): String {
+        var t = reCodigoEditora.replace(texto, "")
+        t = reSimbolos.replace(t, ", ")
+        t = t.split(" ").joinToString(" ") { w ->
+            val letras = w.filter { it.isLetter() }
+            if (letras.length >= 4 && letras.all { it.isUpperCase() }) w.lowercase().replaceFirstChar { it.uppercase() } else w
+        }
+        t = reVirgulas.replace(t, ", ")
+        return reEspacos.replace(t, " ").trim().trim(',').trim()
+    }
+
+    private fun falaLivro(l: Livro): String {
+        val qtd = when {
+            l.quantidade == 1 -> "1 exemplar"
+            l.quantidade > 1 -> "${l.quantidade} exemplares"
+            else -> "sem estoque"
+        }
+        val editora = if (l.editora.isBlank()) "" else ", editora ${paraFala(l.editora)}"
+        return "${paraFala(l.titulo)}. $qtd$editora."
+    }
+
     fun responder(pergunta: String, limite: Int = 20): Resposta {
         val (pedido, nota) = interpretar(pergunta)
         if (pedido == null) return Resposta(AJUDA, "Pergunte por ISBN, título ou editora.", emptyList(), 0)
@@ -322,8 +350,7 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
                     val cab = nota + "Não achei exatamente $alvo. " +
                         if (qtd == 1) "O mais parecido é:" else "Os mais parecidos são:"
                     val l = parecidos[0]
-                    val fala = "Não achei exatamente. O mais parecido é ${l.titulo}: ${l.quantidade} exemplares, " +
-                        "editora ${l.editora.ifBlank { "não informada" }}."
+                    val fala = "Não achei exatamente. O mais parecido é: ${falaLivro(l)}"
                     return Resposta(cab, fala, parecidos, parecidos.size)
                 }
             }
@@ -336,23 +363,17 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
             val l = lista[0]
             if (l.quantidade > 0) {
                 cab = "Sim, temos o ISBN ${pedido.termo}."
-                fala = "Sim. ${l.titulo}: ${l.quantidade} exemplares, editora ${l.editora.ifBlank { "não informada" }}."
+                fala = "Sim. ${falaLivro(l)}"
             } else {
                 cab = "O ISBN ${pedido.termo} está no arquivo, mas sem estoque."
-                fala = "${l.titulo} está sem estoque."
+                fala = "${paraFala(l.titulo)} está sem estoque."
             }
         } else {
             cab = nota + "Encontrei $total livro(s) para $alvo" +
                 if (total > lista.size) " — mostrando os ${lista.size} primeiros. Refine a busca para ver outros." else ":"
             // Na tela aparecem todos; em voz alta, só o mais próximo do que foi pedido.
             val l = lista[0]
-            val qtd = if (l.quantidade > 0) "${l.quantidade} exemplares" else "sem estoque"
-            fala = if (total == 1) {
-                "${l.titulo}: $qtd, editora ${l.editora.ifBlank { "não informada" }}."
-            } else {
-                "Encontrei $total. O mais próximo é ${l.titulo}: $qtd, editora ${l.editora.ifBlank { "não informada" }}. " +
-                    "Os outros estão na tela."
-            }
+            fala = if (total == 1) falaLivro(l) else "Encontrei $total. O mais próximo é: ${falaLivro(l)} Os outros estão na tela."
         }
         return Resposta(cab + dicaEditora, fala, lista, total)
     }
