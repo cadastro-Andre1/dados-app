@@ -32,7 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
@@ -76,6 +76,8 @@ fun ChatTela(vm: ChatViewModel, pedirMicrofone: () -> Unit) {
     LaunchedEffect(vm.mensagens.size) {
         if (vm.mensagens.isNotEmpty()) lista.animateScrollToItem(vm.mensagens.size - 1)
     }
+
+    if (vm.mostrarAjustes) AjustesDialogo(vm)
 
     Column(Modifier.fillMaxSize().background(Cores.Fundo).systemBarsPadding().imePadding()) {
         Cabecalho(vm)
@@ -164,8 +166,8 @@ private fun Cabecalho(vm: ChatViewModel) {
         IconButton(onClick = { vm.abrirHistorico() }) {
             Icon(Icons.Filled.History, contentDescription = "Histórico", tint = Cores.Branco)
         }
-        IconButton(onClick = { vm.trocarCodigo() }) {
-            Icon(Icons.Filled.Key, contentDescription = "Trocar código de acesso", tint = Cores.Branco.copy(alpha = 0.7f))
+        IconButton(onClick = { vm.abrirAjustes() }) {
+            Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Cores.Branco)
         }
     }
 }
