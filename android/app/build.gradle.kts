@@ -26,8 +26,8 @@ android {
         applicationId = "br.com.inovacao.estoque"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "3.4.0"
+        versionCode = 9
+        versionName = "3.5.0"
         buildConfigField("String", "ESTOQUE_REPOSITORIO", "\"$repositorio\"")
         buildConfigField("String", "ESTOQUE_TAG", "\"dados\"")
     }
