@@ -176,7 +176,15 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
             achados.sortedWith(compareBy<Livro> { l -> proximidade(l, termoN) }
                 .thenByDescending { l -> l.quantidade > 0 }.thenBy { l -> l.tituloN })
         }
-        return achados.take(limite) to achados.size
+        var mostrar = achados.take(limite)
+        if (pedido.campo != Campo.ISBN && pedido.campo != Campo.EDITORA && mostrar.size >= 2) {
+            // garante que o livro com mais estoque esteja na tela (logo depois do mais próximo)
+            val topo = achados.maxByOrNull { it.quantidade }
+            if (topo != null && mostrar.none { it === topo }) {
+                mostrar = listOf(mostrar[0], topo) + mostrar.subList(1, mostrar.size - 1)
+            }
+        }
+        return mostrar to achados.size
     }
 
     private var ultimaBuscaFiltrouTitulo = 0
@@ -373,7 +381,15 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
                 if (total > lista.size) " — mostrando os ${lista.size} primeiros. Refine a busca para ver outros." else ":"
             // Na tela aparecem todos; em voz alta, só o mais próximo do que foi pedido.
             val l = lista[0]
-            fala = if (total == 1) falaLivro(l) else "Encontrei $total. O mais próximo é: ${falaLivro(l)} Os outros estão na tela."
+            // Em voz alta: o mais próximo do pedido e, se for outro livro, também o que tem mais estoque.
+            val maisEstoque = lista.maxByOrNull { it.quantidade }
+            fala = when {
+                total == 1 -> falaLivro(l)
+                maisEstoque == null || maisEstoque === l || maisEstoque.quantidade <= l.quantidade ->
+                    "Encontrei $total. O mais próximo, que também tem mais estoque, é: ${falaLivro(l)} Os outros estão na tela."
+                else -> "Encontrei $total. O mais próximo é: ${falaLivro(l)} O que tem mais estoque é: " +
+                    "${falaLivro(maisEstoque)} Os outros estão na tela."
+            }
         }
         return Resposta(cab + dicaEditora, fala, lista, total)
     }
