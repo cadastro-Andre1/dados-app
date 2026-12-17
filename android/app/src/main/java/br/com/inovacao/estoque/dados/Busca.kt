@@ -169,11 +169,26 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
                 achados = noTitulo
             }
         }
-        achados = achados.sortedWith(compareByDescending<Livro> { l -> l.quantidade > 0 }.thenBy { l -> l.tituloN })
+        achados = if (pedido.campo == Campo.ISBN || pedido.campo == Campo.EDITORA) {
+            achados.sortedWith(compareByDescending<Livro> { l -> l.quantidade > 0 }.thenBy { l -> l.tituloN })
+        } else {
+            // o título mais próximo do que foi pedido vem primeiro (é o único lido em voz alta)
+            achados.sortedWith(compareBy<Livro> { l -> proximidade(l, termoN) }
+                .thenByDescending { l -> l.quantidade > 0 }.thenBy { l -> l.tituloN })
+        }
         return achados.take(limite) to achados.size
     }
 
     private var ultimaBuscaFiltrouTitulo = 0
+
+    /** 0 = título igual ao pedido; 1 = título começa com o pedido; depois, quanto menos palavras sobrando, melhor. */
+    private fun proximidade(l: Livro, termoN: String): Int {
+        val titulo = l.tituloN.trim()
+        if (titulo == termoN) return 0
+        if (titulo.startsWith("$termoN ")) return 1
+        val sobra = titulo.split(" ").size - termoN.split(" ").size
+        return 2 + maxOf(sobra, 0)
+    }
 
     // ---------------------------------------------------------------- busca aproximada
     // Usada quando a busca exata não acha nada: tolera erro de digitação e de reconhecimento de voz
@@ -329,9 +344,15 @@ class Estoque(val livros: List<Livro>, val geradoEm: String) {
         } else {
             cab = nota + "Encontrei $total livro(s) para $alvo" +
                 if (total > lista.size) " — mostrando os ${lista.size} primeiros. Refine a busca para ver outros." else ":"
-            fala = "Encontrei $total. " + lista.take(3).joinToString(". ") {
-                "${it.titulo}: ${it.quantidade} exemplares, editora ${it.editora.ifBlank { "não informada" }}"
-            } + "." + if (total > 3) " E mais ${total - 3} na tela." else ""
+            // Na tela aparecem todos; em voz alta, só o mais próximo do que foi pedido.
+            val l = lista[0]
+            val qtd = if (l.quantidade > 0) "${l.quantidade} exemplares" else "sem estoque"
+            fala = if (total == 1) {
+                "${l.titulo}: $qtd, editora ${l.editora.ifBlank { "não informada" }}."
+            } else {
+                "Encontrei $total. O mais próximo é ${l.titulo}: $qtd, editora ${l.editora.ifBlank { "não informada" }}. " +
+                    "Os outros estão na tela."
+            }
         }
         return Resposta(cab + dicaEditora, fala, lista, total)
     }
