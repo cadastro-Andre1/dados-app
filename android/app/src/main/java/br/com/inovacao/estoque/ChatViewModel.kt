@@ -12,6 +12,7 @@ import br.com.inovacao.estoque.dados.ItemHistorico
 import br.com.inovacao.estoque.dados.Livro
 import br.com.inovacao.estoque.dados.Repositorio
 import br.com.inovacao.estoque.dados.Sessao
+import br.com.inovacao.estoque.voz.OpcaoVoz
 import br.com.inovacao.estoque.voz.Voz
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,9 +70,41 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     val voz = Voz(app, aoReconhecer = { enviar(it) }, aoMudarEstado = { ouvindo = it }, aoErro = { aviso = it })
 
+    var mostrarAjustes by mutableStateOf(false)
+    var vozes by mutableStateOf<List<OpcaoVoz>>(emptyList())
+        private set
+    var vozEscolhida by mutableStateOf(sessao.vozNome)
+        private set
+    var velocidade by mutableStateOf(sessao.velocidadeVoz)
+        private set
+
     init {
+        voz.vozPreferida = sessao.vozNome
+        voz.velocidade = sessao.velocidadeVoz
+        voz.aoFicarPronto = { vozes = voz.opcoes() }
         if (sessao.configurado) iniciar()
     }
+
+    fun abrirAjustes() {
+        vozes = voz.opcoes()
+        if (vozEscolhida.isBlank()) vozEscolhida = vozes.firstOrNull()?.nome ?: ""
+        mostrarAjustes = true
+    }
+
+    fun escolherVoz(nome: String) {
+        vozEscolhida = nome
+        sessao.vozNome = nome
+        voz.vozPreferida = nome
+        voz.testar()
+    }
+
+    fun mudarVelocidade(v: Float) {
+        velocidade = v
+        sessao.velocidadeVoz = v
+        voz.velocidade = v
+    }
+
+    fun testarVoz() = voz.testar()
 
     private fun msg(doUsuario: Boolean, texto: String, livros: List<Livro> = emptyList(), rodape: String = "",
                     erro: Boolean = false) = Mensagem(++contador, doUsuario, texto, livros, rodape, erro)
